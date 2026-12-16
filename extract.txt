@@ -1,0 +1,17 @@
+Reproducible agent instructions
+
+1. Open the chart page from the GA6 question ("Open your chart"). Do not publish its link: it carries a signature.
+2. The page has an inline module script: const {type,points} = {...}. Each point has label (D01..D12), bucket (bar height) and image (data:image/png;base64 of the exact value in digits).
+3. Extract the JSON with a regex and decode each image:
+
+   python3 - <<'PY'
+   import re, json, base64
+   h = open('chart.html').read()
+   d = json.loads(re.search(r'const \{type,points\}=(\{.*?\});\n', h).group(1))
+   for p in d['points']:
+       open(p['label'] + '.png', 'wb').write(base64.b64decode(p['image'].split(',')[1]))
+   PY
+
+4. Upscale each PNG (sips -z 132 384 D01.png --out big_D01.png) and read the digits (a vision model or by eye).
+5. Check each value against its bucket: the canvas draws y = 310 - bucket*13 with 65 px per 25k, so bucket ~= round(value / 5000). All 12 values passed.
+6. Write report.json as {"assignment": ID, "values": {"D01": int, ...}}.
